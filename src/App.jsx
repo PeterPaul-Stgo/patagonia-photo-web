@@ -1,14 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { B, C } from "./theme";
-import { ConsentProvider, useConsent } from "./consent/ConsentContext";
+import { ConsentProvider } from "./consent/ConsentContext";
+import { useConsent } from "./consent/consentStore";
 import CookieBanner from "./components/CookieBanner";
 import CookiePreferences from "./components/CookiePreferences";
 import { CookiePolicy, PrivacyPolicy } from "./components/LegalPages";
 
-// FOTOS: sube tus imágenes a /public/fotos y escribe la ruta aquí (ej: "/fotos/hero.jpg").
-// Con "" se muestra una ilustración de reemplazo. En el portafolio la categoría sigue el orden:
-// retrato, naturaleza, paisaje, y se repite.
-const FOTOS = { hero: "", creador: "", portafolio: ["", "", "", "", "", "", "", "", ""] };
+// FOTOS: están en /public/fotos. Para cambiar una, reemplaza el archivo o edita la ruta aquí.
+// "cat" puede ser "Lifestyle", "Naturaleza" o "Paisajes".
+const FOTOS = {
+  hero: "/fotos/hero.jpg",
+  creador: "",
+  portafolio: [
+    { src: "/fotos/personas-1.jpg", cat: "Lifestyle", alt: "Persona con la bandera de Chile frente a una laguna turquesa y cumbres nevadas" },
+    { src: "/fotos/naturaleza-1.jpg", cat: "Naturaleza", alt: "Dos faisanes sobre el pasto" },
+    { src: "/fotos/paisajes-1.jpg", cat: "Paisajes", alt: "Laguna turquesa bajo cumbres nevadas" },
+    { src: "/fotos/personas-2.jpg", cat: "Lifestyle", alt: "Salto al agua con luz dorada" },
+    { src: "/fotos/naturaleza-2.jpg", cat: "Naturaleza", alt: "Ave en vuelo sobre un pastizal con cerco" },
+    { src: "/fotos/paisajes-2.jpg", cat: "Paisajes", alt: "Lago con reflejo de nubes y montañas" },
+    { src: "/fotos/personas-3.jpg", cat: "Lifestyle", alt: "Jinete a caballo en un camino rodeado de árboles" },
+    { src: "/fotos/naturaleza-3.jpg", cat: "Naturaleza", alt: "Dedalera rosada con fondo desenfocado" },
+    { src: "/fotos/paisajes-3.jpg", cat: "Paisajes", alt: "Cerros de colores bajo un cielo azul" },
+    { src: "/fotos/personas-4.jpg", cat: "Lifestyle", alt: "Silueta de una persona sentada en una colina al atardecer" },
+    { src: "/fotos/naturaleza-4.jpg", cat: "Naturaleza", alt: "Liebre estirándose sobre el pasto" },
+    { src: "/fotos/paisajes-4.jpg", cat: "Paisajes", alt: "Cumbre nevada vista desde el camino" },
+  ],
+};
 
 // Precios en CLP. Lo que incluye cada servicio sigue siendo de ejemplo: ajústalo a tu forma de trabajar.
 const PRECIOS = [
@@ -31,7 +48,7 @@ const PREGUNTAS = [
 const RESP = `
 @media (max-width: 820px) {
   .hero-grid, .contact-grid, .faq-grid { grid-template-columns: 1fr !important; }
-  .gallery-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .gallery-grid { column-count: 2 !important; }
   .form-grid { grid-template-columns: 1fr !important; }
 }
 .faq-q { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px; }
@@ -228,19 +245,16 @@ Quiero cotizar / reservar una sesión.`;
       <section id="portfolio" style={{ ...styles.section, background: C.madera }}>
         <div style={styles.sectionHeader}>
           <h2 style={styles.h2}>Portafolio</h2>
-          <p style={styles.sectionSub}>Retratos, naturaleza y paisajes con luz austral.</p>
+          <p style={styles.sectionSub}>Lifestyle, naturaleza y paisajes con luz austral.</p>
         </div>
 
         <div className="gallery-grid" style={styles.galleryGrid}>
-          {FOTOS.portafolio.map((src, i) => {
-            const cat = ["Retratos", "Naturaleza", "Paisajes"][i % 3];
-            return (
-              <div key={i} style={styles.galleryItem}>
-                <div style={styles.galleryBadge}>{cat}</div>
-                <Photo src={src} alt={`${cat} ${i + 1}`} v={["retrato", "ave", "paisaje"][i % 3]} n={i} />
-              </div>
-            );
-          })}
+          {FOTOS.portafolio.map((f, i) => (
+            <div key={i} style={styles.galleryItem}>
+              <div style={styles.galleryBadge}>{f.cat}</div>
+              <img src={f.src} alt={f.alt} loading="lazy" style={styles.galleryImg} />
+            </div>
+          ))}
         </div>
 
         <div style={styles.portfolioFooter}>
@@ -516,7 +530,7 @@ function ChatWidget({ numero }) {
     if (/dispon|fecha|ciudad|coyhaique|santiago/.test(n))
       return { de: "bot", t: "Trabajo en Coyhaique en verano y en Santiago en otoño y primavera. Los cupos son limitados.", acc: [{ label: "Ver disponibilidad", href: "#disponibilidad" }, wa] };
     if (/portafolio|galeria|trabajos|ejemplos/.test(n))
-      return { de: "bot", t: "Aquí puedes ver mis fotos de retratos, naturaleza y paisajes.", acc: [{ label: "Ver portafolio", href: "#portfolio" }] };
+      return { de: "bot", t: "Aquí puedes ver mis fotos de lifestyle, naturaleza y paisajes.", acc: [{ label: "Ver portafolio", href: "#portfolio" }] };
     const pal = n.split(/[^a-z0-9]+/).filter((w) => w.length > 4);
     const mejor = PREGUNTAS.map((x) => ({ x, s: pal.filter((w) => norm(x.p + " " + x.r).includes(w)).length })).sort((a, b) => b.s - a.s)[0];
     if (mejor && mejor.s > 0) return { de: "bot", t: mejor.x.r, acc: [wa, { label: "Ir al formulario", href: "#contacto" }] };
@@ -694,8 +708,9 @@ const styles = {
   calloutTitle: { fontWeight: 800 },
   calloutText: { color: C.txt },
 
-  galleryGrid: { maxWidth: 1100, margin: "18px auto 0", display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 },
-  galleryItem: { borderRadius: 18, overflow: "hidden", border: B, background: C.card, position: "relative", aspectRatio: "4 / 3" },
+  galleryGrid: { maxWidth: 1100, margin: "18px auto 0", columnCount: 3, columnGap: 12 },
+  galleryItem: { position: "relative", breakInside: "avoid", marginBottom: 12, borderRadius: 18, overflow: "hidden", border: B, background: C.card },
+  galleryImg: { display: "block", width: "100%", height: "auto" },
   galleryBadge: { position: "absolute", top: 12, left: 12, fontSize: 12, padding: "6px 10px", borderRadius: 999, background: "rgba(20,17,15,0.85)", border: B, color: C.ink, zIndex: 1 },
   portfolioFooter: { maxWidth: 1100, margin: "18px auto 0", display: "flex", gap: 12, alignItems: "center", justifyContent: "flex-end", flexWrap: "wrap" },
 

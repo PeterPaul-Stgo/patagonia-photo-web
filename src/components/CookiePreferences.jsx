@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CATEGORIAS, NINGUNA, TODAS, useConsent } from "../consent/ConsentContext";
+import { CATEGORIAS, NINGUNA, TODAS, useConsent } from "../consent/consentStore";
 import { TRACKERS } from "../consent/trackers";
 import { B, C } from "../theme";
 

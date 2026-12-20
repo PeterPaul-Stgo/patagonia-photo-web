@@ -1,4 +1,4 @@
-import { useConsent } from "../consent/ConsentContext";
+import { useConsent } from "../consent/consentStore";
 import { TRACKERS } from "../consent/trackers";
 import { B, C } from "../theme";
 

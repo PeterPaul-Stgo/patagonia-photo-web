@@ -1,19 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { TRACKERS, iniciarTracker, detenerTracker } from "./trackers";
+import { Ctx, NINGUNA, TODAS } from "./consentStore";
 
 const CLAVE = "vas_consentimiento";
 const VERSION = 1; // súbela si cambian las categorías o las políticas: se volverá a pedir el consentimiento
 const VIGENCIA = 365 * 24 * 60 * 60 * 1000; // el consentimiento se renueva cada 12 meses
-
-export const CATEGORIAS = [
-  { id: "necessary", titulo: "Necesarias", obligatoria: true, desc: "Hacen que el sitio funcione y recuerdan tu elección sobre cookies. No se pueden desactivar." },
-  { id: "preferences", titulo: "Preferencias", desc: "Recuerdan ajustes opcionales para tu próxima visita." },
-  { id: "analytics", titulo: "Analíticas", desc: "Nos ayudan a entender cómo se usa el sitio para mejorarlo, con datos agregados." },
-  { id: "advertising", titulo: "Publicitarias", desc: "Miden campañas y permiten mostrarte anuncios más relevantes en otras plataformas." },
-];
-
-export const NINGUNA = { necessary: true, preferences: false, analytics: false, advertising: false };
-export const TODAS = { necessary: true, preferences: true, analytics: true, advertising: true };
 
 function leer() {
   try {
@@ -24,9 +15,6 @@ function leer() {
   }
   return null;
 }
-
-const Ctx = createContext(null);
-export const useConsent = () => useContext(Ctx);
 
 export function ConsentProvider({ children }) {
   const [reg, setReg] = useState(leer);
